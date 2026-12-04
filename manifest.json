@@ -4,53 +4,32 @@
   "description": "Ship-Sips – Getränke-Tracker für Kreuzfahrten und lange Reisen",
   "id": "./index.html",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#06101E",
   "theme_color": "#06101E",
   "orientation": "portrait",
   "lang": "de",
-  "categories": [
-    "lifestyle",
-    "travel"
-  ],
+  "dir": "ltr",
+  "categories": ["lifestyle", "travel"],
   "icons": [
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ],
   "shortcuts": [
-    {
-      "name": "Backup speichern",
-      "short_name": "Backup",
-      "description": "Backup der Reisedaten herunterladen",
-      "url": "./index.html?action=backup",
-      "icons": [
-        {
-          "src": "./icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
     {
       "name": "Getränk hinzufügen",
       "short_name": "+ Getränk",
       "description": "Schnell ein neues Getränk erfassen",
       "url": "./index.html?action=add",
-      "icons": [
-        {
-          "src": "./icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Backup speichern",
+      "short_name": "Backup",
+      "description": "Backup der Reisedaten herunterladen",
+      "url": "./index.html?action=backup",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

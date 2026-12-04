@@ -1,146 +1,88 @@
 /* ═══════════════════════════════════════════════════════════════════
-   sw.js – Service Worker für Ship-Sips PWA
-   ─────────────────────────────────────────────────────────────────
-   Cache-Version ship-sips-v48:
-   FIX V48 F7: manifest.json in ASSETS ergänzt (war zuvor nicht
-   gecacht – führte im Offline-Betrieb zu fehlender Manifest-Datei).
-   FIX V48.5: iOS Share-Bug behoben (title/text entfernt), Word-Export ergänzt, jsPDF CDN-Fallback –
-   Alle navigator.share()-Aufrufe nur noch mit files:[] – kein title/text mehr.
-   Cache-Name auf v48-4 aktualisiert.
-   skipWaiting() bleibt aktiv damit der neue Cache sofort greift.
+   sw.js – Service Worker für Ship-Sips (V50)
+   Ziel: monatelang zuverlässig offline auf dem iPhone.
+   - CACHE_NAME zusammen mit APP_VERSION in index.html hochzählen.
+   - Navigationen (auch ?action=add / ?action=backup) liefern immer die
+     gecachte index.html – ohne Netz gibt es keinen Fehlerbildschirm.
+   - Cache-First mit Aktualisierung im Hintergrund.
+   - Fehlt ein Kern-Asset beim Install, bleibt die alte Version aktiv
+     (statt eines leeren Caches).
+   - jspdf.umd.min.js ist optional: fehlt die Datei im Repository, bricht
+     die Installation nicht ab.
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'ship-sips-v49-1';
-/* Versionskonvention: APP_VERSION (index.html) = semantische Version (z. B. V48.3)
-   CACHE_NAME-Suffix = laufende Fix-Iteration innerhalb einer Haupt-/Minor-Version
-   (v48-6 = 6. Cache-Iteration von V48.x). Beide Werte unabhängig hochzählen.
-   Aktuell: APP_VERSION V48.3 / Cache-Iteration 6 */
+const CACHE_NAME = 'ship-sips-v50-1';
 
-/* Core-Assets: müssen alle verfügbar sein – addAll() ist atomar */
 const CORE_ASSETS = [
   './index.html',
   './manifest.json',
+  './icon-180.png',
   './icon-192.png',
-  './icon-512.png',
-  './jspdf.umd.min.js'  /* FIX V49 PDF-Offline: von OPTIONAL in CORE verschoben – PDF-Export muss offline garantiert funktionieren */
+  './icon-512.png'
 ];
+const OPTIONAL_ASSETS = ['./jspdf.umd.min.js'];
 
-/* Optionale Assets: Fehler hier darf den Install NICHT abbrechen */
-const OPTIONAL_ASSETS = [];
-
-/* ── Install: cachen + sofort übernehmen ──────────────────────── */
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache =>
-        /* Kern-Assets atomar cachen, dann optionale Assets einzeln (fehler-tolerant) */
-        cache.addAll(CORE_ASSETS).then(() =>
-          Promise.all(
-            OPTIONAL_ASSETS.map(url =>
-              cache.add(url).catch(err =>
-                console.warn('[SW] Optionales Asset nicht gecacht:', url, err)
-              )
-            )
-          )
-        )
-      )
-      .then(() => self.skipWaiting())
-      .catch(err => {
-        console.warn('[SW] Cache-Fehler beim Install (Core):', err);
-        return self.skipWaiting();
-      })
+    caches.open(CACHE_NAME).then(async cache => {
+      await cache.addAll(CORE_ASSETS);
+      await Promise.all(OPTIONAL_ASSETS.map(u =>
+        cache.add(u).catch(err => console.warn('[SW] Optional nicht gecacht:', u, err))
+      ));
+    }).then(() => self.skipWaiting())
   );
 });
 
-/* ── Activate: alle alten Caches löschen ──────────────────────── */
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => {
-          console.log('[SW] Lösche alten Cache:', k);
-          return caches.delete(k);
-        })
-      ))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-/* ── Fetch: Cache-First, Netz im Hintergrund ──────────────────── */
+const OFFLINE_HTML = '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+  '<title>Offline – Ship-Sips</title><style>' +
+  'body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+  'padding:2rem 1.5rem;box-sizing:border-box;text-align:center;background:#06101E;color:#EDE4CC;' +
+  'font-family:-apple-system,system-ui,sans-serif}' +
+  'h1{font-size:1.3rem;margin:0 0 .75rem;color:#C9A84C}p{max-width:22rem;line-height:1.5;margin:0 0 .5rem}' +
+  'button{margin-top:1.25rem;min-height:44px;padding:0 1.75rem;border:0;border-radius:12px;background:#C9A84C;' +
+  'color:#06101E;font:600 1rem -apple-system,system-ui,sans-serif}</style></head><body>' +
+  '<h1>Keine Verbindung</h1>' +
+  '<p>Ship-Sips muss einmal mit Internet geöffnet werden, damit die App offline funktioniert.</p>' +
+  '<p style="opacity:.7">Open the app once with internet to enable offline use.</p>' +
+  '<button onclick="location.reload()">Neu laden</button></body></html>';
+
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-  if (!event.request.url.startsWith('http')) return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;   /* CDN o. Ä. dem Browser überlassen */
 
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      const networkFetch = fetch(event.request)
-        .then(response => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => null);
+  const isNav = req.mode === 'navigate';
+  const key = isNav ? new Request('./index.html') : req;
 
-      // [PUNKT-C] Freundliche Offline-Seite (statt plain-text Fallback)
-      return cached ? cached : networkFetch.then(r => r || new Response(
-        `<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Offline – Ship-Sips</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #06101E;
-      color: #e8eaf0;
-      font-family: system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1.5rem;
-      text-align: center;
-    }
-    .icon { font-size: 4rem; margin-bottom: 1.5rem; }
-    h1 { font-size: 1.4rem; color: #4f9eff; margin-bottom: 1rem; }
-    p { font-size: 1rem; line-height: 1.6; max-width: 360px; margin-bottom: 0.5rem; }
-    .lang-en { color: #a0aec0; font-size: 0.9rem; margin-bottom: 2rem; }
-    button {
-      background: #4f9eff;
-      color: #06101E;
-      border: none;
-      border-radius: 0.75rem;
-      padding: 0.75rem 2rem;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-      margin-top: 0.5rem;
-    }
-    button:active { opacity: 0.8; }
-  </style>
-</head>
-<body>
-  <div class="icon">⚓</div>
-  <h1>Keine Verbindung</h1>
-  <p>Die App muss einmalig mit Internet geöffnet werden, damit sie offline funktioniert.</p>
-  <p class="lang-en">No connection – the app needs to be opened once with internet to work offline.</p>
-  <button onclick="location.reload()">🔄 Neu laden</button>
-</body>
-</html>`,
-        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-      ));
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(key, { ignoreSearch: true });
+
+    const refresh = fetch(req).then(res => {
+      if (res && res.ok && res.type === 'basic') {
+        cache.put(isNav ? new Request('./index.html') : new Request(url.origin + url.pathname), res.clone());
+      }
+      return res;
+    }).catch(() => null);
+
+    if (hit) { event.waitUntil(refresh); return hit; }
+    const res = await refresh;
+    return res || new Response(OFFLINE_HTML, {
+      status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    });
+  })());
 });
 
-/* ── Message-Handler ──────────────────────────────────────────── */
 self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
