@@ -2162,7 +2162,7 @@ window.addEventListener('unhandledrejection', function(e) {
 /* ═══════════════════════════════════════════════════════════════
    TRANSLATIONS – Complete DE / EN
 ═══════════════════════════════════════════════════════════════ */
-const APP_VERSION = 'V51.0'; /* Version synchron zu CACHE_NAME ship-sips-v51-0 in sw.js halten */
+const APP_VERSION = '1.1'; /* Bei jedem Release zusammen mit VERSION in sw.js erhöhen */
 
 /* ═══ FARBRAD-PALETTE (36 Farben, 3 Ringe × 12 Töne) ══════════
    Ring 0 (gesättigt), Ring 1 (mittel), Ring 2 (hell/pastell)
@@ -9408,6 +9408,7 @@ function renderVerwaltung(){
           🔍 ${L?'Check for updates now':'Jetzt nach Updates suchen'}
         </button>
         <div id="appUpdateResult" style="margin-top:8px;font-size:11px;color:var(--tx2);text-align:center;min-height:18px"></div>
+        <button onclick="forceAppRefresh()" style="display:block;margin:8px auto 0;padding:10px 12px;min-height:44px;background:transparent;border:none;color:var(--tx2);font-family:var(--font-ui);font-size:11px;text-decoration:underline;cursor:pointer;touch-action:manipulation">${L?'Problems? Reload app completely':'Probleme? App komplett neu laden'}</button>
       </div>
     </div>
   </div>
@@ -9456,67 +9457,26 @@ function saveTzFixed(){
 }
 
 /* ── Manueller App-Update-Check ─────────────────────────────── */
-function checkForAppUpdate(){
+async function checkForAppUpdate(){
+  const L=S.lang==='en',el=document.getElementById('appUpdateResult');
+  const set=(txt,col)=>{if(el){el.style.color=col||'var(--tx2)';el.textContent=txt;}};
+  set(L?'Checking…':'Suche läuft…');
+  if(typeof swCheckNow!=='function'){set(L?'Updates are not available here.':'Updates sind hier nicht verfügbar.');return;}
+  const r=await swCheckNow(true);
+  if(r==='update')set(L?'✅ New version found – tap the banner below to install.':'✅ Neue Version gefunden – Banner unten antippen.','var(--col-ok)');
+  else if(r==='current')set((L?'✓ Up to date – version ':'✓ Bereits aktuell – Version ')+APP_VERSION);
+  else if(r==='offline')set(L?'⚠️ No internet connection.':'⚠️ Keine Internetverbindung.');
+  else if(r==='unsupported')set(L?'The app is not installed as PWA yet.':'Die App ist noch nicht als PWA installiert.');
+  else set(L?'⚠️ Check failed – please try again.':'⚠️ Prüfung fehlgeschlagen – bitte erneut versuchen.');
+}
+/* Letzte Rettung: Cache und Service Worker löschen, App neu laden. Reisedaten bleiben erhalten. */
+async function forceAppRefresh(){
   const L=S.lang==='en';
-  const resultEl=document.getElementById('appUpdateResult');
-  const btn=event&&event.currentTarget;
-  if(resultEl)resultEl.textContent=L?'Checking…':'Suche läuft…';
-  if(!('serviceWorker' in navigator)){
-    if(resultEl)resultEl.textContent=L?'Service Worker not supported in this context.':'Service Worker in diesem Kontext nicht verfügbar.';
-    return;
-  }
-  navigator.serviceWorker.getRegistration('./').then(function(reg){
-    if(!reg){
-      if(resultEl)resultEl.textContent=L?'App not installed as PWA yet.':'App ist noch nicht als PWA installiert.';
-      return;
-    }
-    // Check if update already waiting
-    if(reg.waiting){
-      if(resultEl){resultEl.style.color='var(--col-ok)';resultEl.textContent=L?'✅ Update ready – tap the banner below to install.':'✅ Update bereit – Banner unten antippen zum Installieren.';}
-      if(typeof swUpdateApply==='function')swUpdateApply();
-      return;
-    }
-    // FIX SW-2: reg.update() löst auf bevor der neue SW fertig installiert ist.
-    // Deshalb updatefound-Listener VOR reg.update() registrieren und auf
-    // statechange=installed warten – erst dann ist reg.waiting gesetzt.
-    var _updFound = false;
-    function _onUpdFound(){
-      _updFound = true;
-      var newSW = reg.installing || reg.waiting;
-      if(!newSW){
-        if(resultEl){resultEl.style.color='var(--tx2)';resultEl.textContent=L?'✓ Already up to date.':'✓ Bereits auf dem neuesten Stand.';}
-        return;
-      }
-      if(newSW.state === 'installed' || newSW.state === 'waiting'){
-        if(resultEl){resultEl.style.color='var(--col-ok)';resultEl.textContent=L?'✅ New version found! Installing…':'✅ Neue Version gefunden! Wird installiert…';}
-        setTimeout(function(){if(typeof swUpdateApply==='function')swUpdateApply();},800);
-        return;
-      }
-      newSW.addEventListener('statechange', function(){
-        if(newSW.state === 'installed'){
-          if(resultEl){resultEl.style.color='var(--col-ok)';resultEl.textContent=L?'✅ New version found! Installing…':'✅ Neue Version gefunden! Wird installiert…';}
-          setTimeout(function(){if(typeof swUpdateApply==='function')swUpdateApply();},800);
-        }
-      });
-    }
-    reg.addEventListener('updatefound', _onUpdFound);
-    reg.update().then(function(){
-      // Kurz warten – falls updatefound noch unterwegs ist (iOS-Timing)
-      setTimeout(function(){
-        if(!_updFound){
-          if(reg.waiting){
-            _onUpdFound();
-          } else {
-            if(resultEl){resultEl.style.color='var(--tx2)';resultEl.textContent=L?'✓ Already up to date.':'✓ Bereits auf dem neuesten Stand.';}
-          }
-        }
-      }, 500);
-    }).catch(function(){
-      if(resultEl)resultEl.textContent=L?'⚠️ Could not check – no internet connection?':'⚠️ Prüfung fehlgeschlagen – kein Internet?';
-    });
-  }).catch(function(){
-    if(resultEl)resultEl.textContent=L?'⚠️ Error checking for updates.':'⚠️ Fehler bei der Update-Prüfung.';
-  });
+  if(!confirm(L?'Reload the app completely? This needs an internet connection. Your trip data is kept.':'App komplett neu laden? Dafür ist Internet nötig. Deine Reisedaten bleiben erhalten.'))return;
+  try{saveState();}catch(_){}
+  try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()));}catch(_){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(_){}
+  location.reload();
 }
 function drinkMgmtClick(e){
   const tog=e.target.closest('[data-tc]');if(tog&&!e.target.closest('[data-rc],[data-dc],[data-ed],[data-dd],[data-ad]')){const cat=S.catIndex[parseInt(tog.dataset.tc)];if(cat!==undefined){S.expandedCats.has(cat)?S.expandedCats.delete(cat):S.expandedCats.add(cat);renderVerwaltung();}return;}
@@ -12988,106 +12948,80 @@ function toggleSunMode() { cycleConcept(); } // Rückwärtskompatibilität
 <span id="portSizer" aria-hidden="true"></span>
 
 <script>
-/* ── V48 PWA: Service Worker + professioneller Update-Mechanismus ──
-   Strategie: Nutzergesteuertes Update (kein erzwungenes skipWaiting)
-   ① SW registrieren
-   ② registration.waiting  → Banner sofort anzeigen
-   ③ updatefound           → neuen SW beobachten
-   ④ statechange=installed → Banner anzeigen
-   ⑤ Nutzer klickt „Jetzt" → SKIP_WAITING → controllerchange → reload
-
-   FIX V48 SW-1: _swUpdatePending-Flag verhindert ungewollten Reload
-     beim Erst-Install (clients.claim() löst sonst controllerchange aus).
-   FIX V48 SW-2: checkForAppUpdate hört jetzt via updatefound auf den
-     neuen installierten SW – kein Race mit reg.waiting mehr.
-   FIX V48 SW-3: updatefound-Listener wird IMMER registriert, auch wenn
-     ein SW gerade installiert oder bereits wartend ist.
-   ──────────────────────────────────────────────────────────────── */
+/* ── Service Worker + Update-Mechanismus (Version 1.1) ──
+   Zwei Wege (siehe sw.js): ① neuer Worker wartet → Banner → SKIP_WAITING → Reload
+   ② nur Dateien geändert → Worker tauscht den Cache aus → Banner → Reload.
+   Geprüft wird: beim Start, beim Zurückkehren in die App, bei Netz-Wiederkehr und
+   alle 30 Minuten – iOS prüft sonst nur beim kompletten Neustart. */
 (function(){
-  if(!('serviceWorker' in navigator)) return;
-  if(location.protocol==='file:')     return;
-
-  var _swReg = null;
-  /* FIX SW-1: Nur true wenn wir selbst skipWaiting ausgelöst haben */
-  var _swUpdatePending = false;
-
-  /* Banner-Texte zweisprachig */
-  function _swLang(de, en){
-    return (typeof S!=='undefined' && S.lang==='en') ? en : de;
-  }
-
-  /* Banner zeigen */
-  function _showUpdateBanner(){
-    var b = document.getElementById('swUpdateBanner');
-    if(!b || b.classList.contains('visible')) return;
-    var t  = document.getElementById('swubTitle');
-    var bd = document.getElementById('swubBody');
-    var bt = document.getElementById('swubBtn');
-    var cl = document.getElementById('swubClose');
-    if(t)  t.textContent  = _swLang('App-Update verfügbar', 'App update available');
-    if(bd) bd.textContent = _swLang('Neue Version bereit – jetzt laden.', 'New version ready – reload now.');
-    if(bt) bt.textContent = _swLang('Jetzt', 'Reload');
-    if(cl) cl.setAttribute('aria-label', _swLang('Schließen','Close'));
+  if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
+  var _reg=null,_pending=false,_contentUpdated=false,_lastCheck=0,_dismissedAt=0;
+  function T(de,en){return(typeof S!=='undefined'&&S.lang==='en')?en:de;}
+  function showBanner(force){
+    var b=document.getElementById('swUpdateBanner');
+    if(!b||b.classList.contains('visible'))return;
+    if(!force&&Date.now()-_dismissedAt<6*3600*1000)return;
+    var t=document.getElementById('swubTitle'),bd=document.getElementById('swubBody'),bt=document.getElementById('swubBtn'),cl=document.getElementById('swubClose');
+    if(t)t.textContent=T('App-Update verfügbar','App update available');
+    if(bd)bd.textContent=T('Neue Version bereit – jetzt laden.','New version ready – reload now.');
+    if(bt)bt.textContent=T('Jetzt','Reload');
+    if(cl)cl.setAttribute('aria-label',T('Schließen','Close'));
     b.classList.add('visible');
   }
-
-  /* Neuen (wartenden) SW beobachten */
-  function _trackInstalling(sw){
-    if(!sw) return;
-    /* Falls der SW bereits weiter ist (Race beim Listener-Anhängen) */
-    if(sw.state === 'installed') { _showUpdateBanner(); return; }
-    sw.addEventListener('statechange', function(){
-      if(sw.state === 'installed') _showUpdateBanner();
+  function askSW(msg,timeout){
+    return new Promise(function(res){
+      var target=navigator.serviceWorker.controller||(_reg&&_reg.active);
+      if(!target){res(null);return;}
+      var ch=new MessageChannel(),t=setTimeout(function(){res(null);},timeout||20000);
+      ch.port1.onmessage=function(e){clearTimeout(t);res(e.data);};
+      target.postMessage(msg,[ch.port2]);
     });
   }
-
-  try{
-    navigator.serviceWorker.register('./sw.js', {scope:'./'})
-      .then(function(reg){
-        _swReg = reg;
-
-        /* Bereits ein wartender SW? (Seite nach Cache-Refresh neu geladen) */
-        if(reg.waiting) _showUpdateBanner();
-
-        /* Neuen SW beobachten, wenn gerade am Installieren */
-        if(reg.installing) _trackInstalling(reg.installing);
-
-        /* FIX SW-3: updatefound IMMER registrieren – nicht per return abbrechen */
-        reg.addEventListener('updatefound', function(){
-          _trackInstalling(reg.installing);
-        });
-      })
-      .catch(function(){}); // privates Fenster, CSP etc. – ignorieren
-
-    /* FIX SW-1: Nur bei echtem Update neu laden, nicht beim Erst-Install.
-       clients.claim() im SW löst controllerchange ebenfalls aus – ohne diesen
-       Guard würde die App beim allerersten Start ungewollt neu laden. */
-    navigator.serviceWorker.addEventListener('controllerchange', function(){
-      if(_swUpdatePending) window.location.reload();
-    });
-
-  }catch(e){}
-
-  /* Globale Funktionen für Banner-Buttons */
-  window.swUpdateApply = function(){
-    var b = document.getElementById('swUpdateBanner');
-    if(b) b.classList.remove('visible');
-    var reg = _swReg;
-    if(reg && reg.waiting){
-      _swUpdatePending = true; // FIX SW-1: Reload nur bei bewusstem Update
-      reg.waiting.postMessage({type:'SKIP_WAITING'});
+  /* Ergebnis: 'update' | 'current' | 'offline' | 'unsupported' | 'error' */
+  window.swCheckNow=async function(force){
+    if(!_reg)return 'unsupported';
+    _lastCheck=Date.now();
+    var netErr=false;
+    try{await _reg.update();}catch(_){netErr=true;}
+    if(_reg.installing){
+      await new Promise(function(done){var w=_reg.installing;if(!w)return done();w.addEventListener('statechange',function(){if(w.state==='installed'||w.state==='redundant')done();});setTimeout(done,25000);});
     }
+    if(_reg.waiting&&navigator.serviceWorker.controller){showBanner(force);return 'update';}
+    if(_contentUpdated){showBanner(force);return 'update';}
+    var r=await askSW({type:'CHECK_UPDATE'},25000);
+    if(r&&r.status==='updated'){_contentUpdated=true;showBanner(force);return 'update';}
+    if(r&&r.status==='offline')return 'offline';
+    if(r&&r.status==='current')return netErr?'offline':'current';
+    return netErr||navigator.onLine===false?'offline':'error';
   };
-
-  window.swUpdateDismiss = function(){
-    var b = document.getElementById('swUpdateBanner');
-    if(b) b.classList.remove('visible');
-    /* FIX FEHLER 11: Roter Dot am ⚙️-Tab setzen, damit das wartende Update
-       nicht vergessen wird – analog zum Backup-Badge (admBadge). */
-    var dot = document.getElementById('admBadge');
-    if(dot) dot.style.display='block';
+  try{
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){
+      _reg=reg;
+      if(reg.waiting&&navigator.serviceWorker.controller)showBanner();
+      reg.addEventListener('updatefound',function(){
+        var n=reg.installing;if(!n)return;
+        n.addEventListener('statechange',function(){if(n.state==='installed'&&navigator.serviceWorker.controller)showBanner();});
+      });
+      setTimeout(function(){window.swCheckNow();},2500);
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener('controllerchange',function(){if(_pending)window.location.reload();});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-_lastCheck>10*60*1000)window.swCheckNow();});
+    window.addEventListener('online',function(){if(Date.now()-_lastCheck>60*1000)window.swCheckNow();});
+    setInterval(function(){if(!document.hidden&&Date.now()-_lastCheck>30*60*1000)window.swCheckNow();},5*60*1000);
+  }catch(e){}
+  window.swUpdateApply=function(){
+    var b=document.getElementById('swUpdateBanner');if(b)b.classList.remove('visible');
+    try{if(typeof saveState==='function')saveState();}catch(_){}
+    if(_reg&&_reg.waiting){
+      _pending=true;_reg.waiting.postMessage({type:'SKIP_WAITING'});
+      setTimeout(function(){if(_pending)window.location.reload();},4000);   /* Fallback */
+    }else{window.location.reload();}
   };
-
+  window.swUpdateDismiss=function(){
+    var b=document.getElementById('swUpdateBanner');if(b)b.classList.remove('visible');
+    _dismissedAt=Date.now();
+    var dot=document.getElementById('admBadge');if(dot)dot.style.display='block';
+  };
 })();
 </script>
 
