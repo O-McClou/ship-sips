@@ -11,7 +11,7 @@
      die Installation nicht ab.
    ═══════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'ship-sips-v50-2';
+const CACHE_NAME = 'ship-sips-v51-0';
 
 const CORE_ASSETS = [
   './index.html',

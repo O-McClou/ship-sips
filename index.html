@@ -1444,6 +1444,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
 /* V50.2: weitere Touch-Ziele */
 button:not([class]),.adm-btn-sm,.new-cat-btn,.goal-ok,.pwa-banner-close{min-height:44px;min-width:44px}
 .adm-input,#hlpSearch{min-height:44px;box-sizing:border-box}
+
+/* V51: Hafen im Tageskopf */
+.dayhdr{flex-wrap:wrap}
+.dayhdr-port{flex:0 0 100%;order:9;margin:3px 0 0 18px;font-size:12px;color:var(--ac);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 </style>
 </head>
 <body>
@@ -2061,11 +2065,11 @@ button:not([class]),.adm-btn-sm,.new-cat-btn,.goal-ok,.pwa-banner-close{min-heig
     <div class="mfield"><label id="meSelLbl">Getränk aus Liste (optional)</label><select id="meSel" onchange="onMeSelChange()"><option value="">— Freier Eintrag —</option></select></div>
     <div class="mfield"><label id="meNameLbl">Name</label><input id="meName" type="text" placeholder="Getränkename" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"></div>
     <div class="mfield"><label id="mePriceLbl">Preis</label><div class="price-wrap"><input id="mePrice" type="number" step="0.10" min="0" placeholder="0.00" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"><span class="price-suffix" id="mePriceSuffix">€</span></div></div>
-    <div class="mfield"><label id="meTimeLbl">Datum &amp; Uhrzeit</label><input id="meTime" type="datetime-local" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"></div>
+    <div class="mfield"><label id="meTimeLbl">Datum &amp; Uhrzeit</label><input id="meTime" oninput="_meSyncPort()" onchange="_meSyncPort()" type="datetime-local" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"></div>
     <div class="mfield"><label id="meNoteLbl">Notiz (optional)</label><input id="meNote" type="text" placeholder="z. B. Tisch 5, Gast X …" maxlength="200" autocomplete="off" spellcheck="false" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"></div>
-    <div class="mfield"><label id="meLocLbl">⚓ Hafen / Ort (optional)</label><input id="meLoc" type="text" placeholder="z. B. Lissabon, Hamilton, Sydney …" maxlength="100" autocomplete="off" spellcheck="false" list="locDatalist" oninput="buildLocDatalist()" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"></div>
+    <div class="mfield"><label id="meLocLbl">⚓ Hafen / Ort (optional)</label><input id="meLoc" oninput="this.dataset.auto='0'" type="text" placeholder="z. B. Lissabon, Hamilton, Sydney …" maxlength="100" autocomplete="off" spellcheck="false" list="locDatalist" oninput="buildLocDatalist()" onfocus="setTimeout(function(){this.scrollIntoView({behavior:'smooth',block:'center'});}.bind(this),400)"></div>
     <datalist id="locDatalist"></datalist>
-    <div class="mfield"><label id="meTzLbl">Schiffszeit</label><select id="meTz" style="-webkit-appearance:none;width:100%;padding:8px 10px;background:var(--bg2);border:1px solid var(--ac-27);border-radius:8px;color:var(--tx0);font-family:var(--font-ui);font-size:13px;outline:none"></select></div>
+    <div class="mfield"><label id="meTzLbl">Schiffszeit</label><select id="meTz" onchange="_meSyncPort()" style="-webkit-appearance:none;width:100%;padding:8px 10px;background:var(--bg2);border:1px solid var(--ac-27);border-radius:8px;color:var(--tx0);font-family:var(--font-ui);font-size:13px;outline:none"></select></div>
     <div class="mfield" id="meUserField"><label id="meUserLbl">Nutzer</label><select id="meUser" style="-webkit-appearance:none;width:100%;padding:8px 10px;background:var(--bg2);border:1px solid var(--ac-27);border-radius:8px;color:var(--tx0);font-family:var(--font-ui);font-size:13px;outline:none"></select></div>
     <div class="modal-btns">
       <button class="mbtn-cancel" id="meCancelBtn" onclick="closeMe()">Abbrechen</button>
@@ -2158,7 +2162,7 @@ window.addEventListener('unhandledrejection', function(e) {
 /* ═══════════════════════════════════════════════════════════════
    TRANSLATIONS – Complete DE / EN
 ═══════════════════════════════════════════════════════════════ */
-const APP_VERSION = 'V50.2'; /* Version synchron zu CACHE_NAME ship-sips-v50-2 in sw.js halten */
+const APP_VERSION = 'V51.0'; /* Version synchron zu CACHE_NAME ship-sips-v51-0 in sw.js halten */
 
 /* ═══ FARBRAD-PALETTE (36 Farben, 3 Ringe × 12 Töne) ══════════
    Ring 0 (gesättigt), Ring 1 (mittel), Ring 2 (hell/pastell)
@@ -3722,7 +3726,7 @@ function uid(){
   );
 }
 // FIX V40 B4: Hafen/Ort Autovervollständigung – befüllt <datalist id="locDatalist"> mit bereits genutzten Orten
-function buildLocDatalist(){const dl=document.getElementById('locDatalist');if(!dl)return;const used=new Set();S.log.forEach(e=>{if(e.location&&e.location.trim())used.add(e.location.trim());});dl.innerHTML=[...used].sort().map(l=>`<option value="${esc(l)}">`).join('');}
+function buildLocDatalist(){const dl=document.getElementById('locDatalist');if(!dl)return;const used=new Set();S.log.forEach(e=>{const _p=entryPort(e);if(_p)used.add(_p);});(S.voyageRoute||[]).forEach(r=>{if(r.port&&r.port.trim())used.add(r.port.trim());});dl.innerHTML=[...used].sort().map(l=>`<option value="${esc(l)}">`).join('');}
 
 /* V2: Aktueller Hafen / Ort – Quick-Bar ──────────────────── */
 // PORT_TZ_MAP: Hafen → UTC-Offset (Minuten) für O1-TZ-Vorschlag
@@ -3983,6 +3987,7 @@ function onCurrentLocInputMini(val){
 }
 function setCurrentLocation(val){
   S.currentLocation=(val||'').trim().slice(0,100);
+  try{localStorage.setItem('a4_portmanday',S.currentLocation?logicalTodayStr():'');}catch(_){}
   S._portBarDismissed=false;
   updatePortQuickBar();
   saveState();
@@ -3991,6 +3996,7 @@ function setCurrentLocation(val){
 }
 function clearCurrentLocation(){
   S.currentLocation='';
+  try{localStorage.setItem('a4_portmanday','');}catch(_){}
   const inp=document.getElementById('currentLocInput');if(inp){inp.value='';resizePortInput(inp);}
   const hint=document.getElementById('currentLocTzHint');if(hint)hint.style.display='none';
   saveState();
@@ -4205,7 +4211,7 @@ function sortLog(){S.log.sort((a,b)=>new Date(b.time)-new Date(a.time));}
 function isVD(d){return d&&typeof d.id==='string'&&d.id.length>0&&d.id.length<=100&&typeof d.name==='string'&&d.name.length>0&&d.name.length<=200&&typeof d.cat==='string'&&d.cat.length>0&&d.cat.length<=100&&typeof d.price==='number'&&isFinite(d.price)&&d.price>=0&&d.price<=100000;}
 function isVE(e){return e&&typeof e.name==='string'&&e.name.length>0&&e.name.length<=200&&typeof e.price==='number'&&isFinite(e.price)&&e.price>=0&&e.price<=100000&&typeof e.time==='string'&&!isNaN(Date.parse(e.time));}
 function sanD(d){return{id:String(d.id).slice(0,100),name:String(d.name).slice(0,200),cat:String(d.cat).slice(0,100),price:Math.round(parseFloat(d.price)*100)/100,...(d.included?{included:true}:{})};}
-function sanE(e){const r={id:e.id&&typeof e.id==='string'?e.id:uid(),drinkId:e.drinkId&&typeof e.drinkId==='string'?e.drinkId:null,name:String(e.name).slice(0,200),price:Math.round(parseFloat(e.price)*100)/100,time:e.time};if(e.note&&typeof e.note==='string'&&e.note.trim())r.note=e.note.slice(0,200);if(typeof e.tz==='number')r.tz=e.tz;if(e.userId&&typeof e.userId==='string')r.userId=e.userId;if(e.location&&typeof e.location==='string'&&e.location.trim())r.location=e.location.slice(0,100); // FIX V40 B1: location-Feld persistieren
+function sanE(e){const r={id:e.id&&typeof e.id==='string'?e.id:uid(),drinkId:e.drinkId&&typeof e.drinkId==='string'?e.drinkId:null,name:String(e.name).slice(0,200),price:Math.round(parseFloat(e.price)*100)/100,time:e.time};if(e.note&&typeof e.note==='string'&&e.note.trim())r.note=e.note.slice(0,200);if(typeof e.tz==='number')r.tz=e.tz;if(e.userId&&typeof e.userId==='string')r.userId=e.userId;if(e.location&&typeof e.location==='string'&&e.location.trim())r.location=e.location.slice(0,100);if(e.locManual===true)r.locManual=true; // FIX V40 B1: location-Feld persistieren
 if(e._marker===true)r._marker=true; // FIX V40 B2: Datumsgrenzen-Marker persistieren
 return r;}
 
@@ -5379,7 +5385,7 @@ function getFilteredLogForExport(){
     const dr=S.drinks.find(x=>x.id===e.drinkId);
     const catOk=!S.logCatFilter||(dr&&dr.cat===S.logCatFilter);
     const userOk=S.logUserFilter==='all'||e.userId===S.logUserFilter;
-    const _sq=S.logSearchQ?S.logSearchQ.toLowerCase():'';const srchOk=!_sq||e.name.toLowerCase().includes(_sq)||(e.location&&e.location.toLowerCase().includes(_sq))||(e.note&&e.note.toLowerCase().includes(_sq)); // FIX V40 B3: location+note durchsuchen
+    const _sq=S.logSearchQ?S.logSearchQ.toLowerCase():'';const srchOk=!_sq||e.name.toLowerCase().includes(_sq)||(entryPort(e).toLowerCase().includes(_sq))||(e.note&&e.note.toLowerCase().includes(_sq)); // FIX V40 B3: location+note durchsuchen
     const priceOk=(S.logPriceMin===null||e.price>=S.logPriceMin)&&(S.logPriceMax===null||e.price<=S.logPriceMax); // V33 V7
     // Datum-Vergleich: logischer Tag des Eintrags (nutzt e.tz, nicht aktuellen appOffset)
     const dayStr=entryLogicalDayStr(e);
@@ -5418,7 +5424,7 @@ function exportLogCSV(){
     const _dObj=S.drinks.find(x=>x.id===e.drinkId);
     base.push(_dObj&&_dObj.included?'●':'');
     const _u=getUserById(e.userId||'');base.push(csvEsc(_u?_u.name:''));
-    base.push(csvEsc(e.location||''));
+    base.push(csvEsc(entryPort(e)));
     // Hinweis-Spalte: Routenabweichung kennzeichnen
     const _rp=_routePortForEntry(e);
     base.push(_isRouteOverridden(e)?csvEsc('Route geändert: '+_rp):'');
@@ -5853,8 +5859,12 @@ function tapPlus(id){
   const _finalPrice=_svc>0?Math.round(_basePrice*(1+_svc/100)*100)/100:_basePrice;
   const _euid='lg_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
   const entry={id:uid(),uid:_euid,drinkId:id,name:d.name,price:_finalPrice,time:new Date().toISOString(),tz:appOffset(),userId:S.activeUserId||null};
-  if(S.currentLocation)entry.location=S.currentLocation; // V1: Hafen-Carry-Forward
-  else{const rPort=getPortForDate(logicalTodayStr());if(rPort&&rPort.toLowerCase()!=='seetag')entry.location=rPort;}
+  { /* V51: Hafen laut Reiseroute des heutigen Tages; manuelle Änderung im Kopf gilt nur für heute */
+    const _rp=getPortForDate(logicalTodayStr());
+    if(_portManualToday()&&S.currentLocation){entry.location=S.currentLocation;if(_rp&&S.currentLocation.toLowerCase()!==_rp.toLowerCase())entry.locManual=true;}
+    else if(_rp)entry.location=_rp;
+    else if(S.currentLocation)entry.location=S.currentLocation;
+  }
   S.log.unshift(entry);if(S.log.length>30000){showToast("⚠️ "+(S.lang==='en'?"Log limit (30,000) reached! Oldest entries deleted. Please create a backup.":"Protokoll-Limit (30.000) erreicht! Älteste Einträge werden gelöscht. Bitte Backup erstellen."),"warn",6000);S.log=S.log.slice(0,30000);}
   S.counts[id]=(S.counts[id]||0)+1;
   saveStateDebounced();
@@ -7098,7 +7108,7 @@ function _getLogFilteredRealIds(){
     const catOk=!S.logCatFilter||(dr&&dr.cat===S.logCatFilter);
     const userOk=S.logUserFilter==='all'||(e.userId===S.logUserFilter)||(!e.userId&&S.logUserFilter==='all');
     const _sq=S.logSearchQ?S.logSearchQ.toLowerCase():'';
-    const srchOk=!_sq||e.name.toLowerCase().includes(_sq)||(e.location&&e.location.toLowerCase().includes(_sq))||(e.note&&e.note.toLowerCase().includes(_sq));
+    const srchOk=!_sq||e.name.toLowerCase().includes(_sq)||(entryPort(e).toLowerCase().includes(_sq))||(e.note&&e.note.toLowerCase().includes(_sq));
     const priceOk=(S.logPriceMin===null||e.price>=S.logPriceMin)&&(S.logPriceMax===null||e.price<=S.logPriceMax);
     const eDateStr=entryLogicalDayStr(e);
     const dateOk=(!S.logDateFrom||eDateStr>=S.logDateFrom)&&(!S.logDateTo||eDateStr<=S.logDateTo);
@@ -7322,7 +7332,13 @@ function saveMultiEdit(){
       upd.time=fromLocalWithTz(_timeVal,tzForEntry);
     }
     if('note' in changes)upd.note=changes.note;
-    if('location' in changes)upd.location=changes.location;
+    if('location' in changes){
+      upd.location=changes.location;const _r2=_routePortForEntry(upd);
+      if(changes.location&&_r2&&changes.location.toLowerCase()!==_r2.toLowerCase())upd.locManual=true;else{delete upd.locManual;if(!changes.location&&_r2)upd.location=_r2;}
+    }else if(_timeActive&&_timeVal){
+      const _r3=_routePortForEntry(upd);delete upd.locManual;
+      if(_r3)upd.location=_r3;else if(S.voyageRoute&&S.voyageRoute.length)delete upd.location;
+    }
     S.log[i]=upd;
     changed++;
   });
@@ -7356,9 +7372,9 @@ function buildLogRowHtml(e,extraClass,catBadge){
   const _dLogCol=_dLog?catColor(_dLog.cat):'var(--ac)';
   const _inclDot=_dLog?`<span class="incl-dot ${_dLog.included?'filled':'outline'}" style="${_dLog.included?`background:${_dLogCol};width:7px;height:7px;flex-shrink:0`:`color:${_dLogCol};width:7px;height:7px;flex-shrink:0`}" title="${_dLog.included?(S.lang==='en'?'Included in package':'Inklusive'):(S.lang==='en'?'Not included':'Nicht inklusive')}"></span>`:'';
   if(S.logMultiSelect){
-    return `<div class="msel-wrap" data-mselid="${esc(e.id)}"><div class="logrow${extraClass?' '+extraClass:''}${sel?' msel-on':''}" data-rid="${esc(e.id)}"><div class="logrow-top"><div class="msel-cb${sel?' on':''}" style="margin-right:6px">${sel?'✓':''}</div><div class="logname">${esc(e.name)}${catHtml?' '+catHtml:''}</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0">${userBadgeHtml(e.userId)}<div class="logpbig" style="display:flex;align-items:center;gap:3px">${eur(e.price||0)}${_inclDot}</div></div></div><div class="logtime">🕐 ${fmtEntryTime(e)} <span style="font-size:11px;color:var(--tx2);margin-left:5px">(${appOffsetLabel(eTz)})</span></div>${e.location?`<div class="lognote" style="color:var(--ac)">⚓ ${esc(e.location)}</div>`:''}${_isRouteOverridden(e)?`<div class="lognote" style="color:#e0a055;font-size:11px">✏️ ${S.lang==='en'?'Route changed':'Route wurde geändert'}</div>`:''}${e.note?`<div class="lognote">${esc(e.note)}</div>`:''}</div></div>`;
+    return `<div class="msel-wrap" data-mselid="${esc(e.id)}"><div class="logrow${extraClass?' '+extraClass:''}${sel?' msel-on':''}" data-rid="${esc(e.id)}"><div class="logrow-top"><div class="msel-cb${sel?' on':''}" style="margin-right:6px">${sel?'✓':''}</div><div class="logname">${esc(e.name)}${catHtml?' '+catHtml:''}</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0">${userBadgeHtml(e.userId)}<div class="logpbig" style="display:flex;align-items:center;gap:3px">${eur(e.price||0)}${_inclDot}</div></div></div><div class="logtime">🕐 ${fmtEntryTime(e)} <span style="font-size:11px;color:var(--tx2);margin-left:5px">(${appOffsetLabel(eTz)})</span></div>${entryPort(e)?`<div class="lognote" style="color:var(--ac)">⚓ ${esc(entryPort(e))}</div>`:''}${_isRouteOverridden(e)?`<div class="lognote" style="color:#e0a055;font-size:11px">✏️ ${S.lang==='en'?'Route changed':'Route wurde geändert'}</div>`:''}${e.note?`<div class="lognote">${esc(e.note)}</div>`:''}</div></div>`;
   }
-  return `<div class="swipe-wrap" data-swid="${esc(e.id)}" aria-label="${S.lang==='en'?'Log entry':'Protokolleintrag'}: ${esc(e.name)}"><div class="swipe-edit-bg" aria-hidden="true"><span style="font-size:20px">✏️</span><span>${S.lang==='en'?'EDIT':'BEARBEITEN'}</span></div><div class="swipe-del-bg" aria-hidden="true"><span style="font-size:20px">🗑</span><span>${S.lang==='en'?'DELETE':'LÖSCHEN'}</span></div><div class="swipe-strip swipe-strip-left"></div><div class="swipe-strip swipe-strip-right"></div><div class="logrow${extraClass?' '+extraClass:''}" data-rid="${esc(e.id)}"><div class="logrow-top"><div class="logname">${esc(e.name)}${catHtml?' '+catHtml:''}</div><div style="display:flex;align-items:center;gap:4px;flex-shrink:0">${userBadgeHtml(e.userId)}<div class="logpbig" style="display:flex;align-items:center;gap:3px">${eur(e.price||0)}${_inclDot}</div><button class="log-ctx-btn" onclick="showLogCtxMenu(event,'${esc(e.id)}')" title="${S.lang==='en'?'More options':'Mehr Optionen'}" aria-label="${S.lang==='en'?'More options':'Mehr Optionen'}">⋯</button><!-- [PUNKT-F] --></div></div><div class="logtime">🕐 ${fmtEntryTime(e)} <span style="font-size:11px;color:var(--tx2);margin-left:5px">(${appOffsetLabel(eTz)})</span></div>${e.location?`<div class="lognote" style="color:var(--ac)">⚓ ${esc(e.location)}</div>`:''}${_isRouteOverridden(e)?`<div class="lognote" style="color:#e0a055;font-size:11px">✏️ ${S.lang==='en'?'Route changed':'Route wurde geändert'}</div>`:''}<div class="lognote lognote-tap" onclick="openInlineNoteEdit(event,'${esc(e.id)}')" title="${S.lang==='en'?'Tap to edit note':'Notiz bearbeiten'}" style="cursor:pointer;min-height:16px;-webkit-user-select:none;user-select:none">${e.note?esc(e.note):`<span style="color:var(--tx2);font-size:11px;opacity:.55">${S.lang==='en'?'+ note':'+ Notiz'}</span>`}</div></div></div>`;
+  return `<div class="swipe-wrap" data-swid="${esc(e.id)}" aria-label="${S.lang==='en'?'Log entry':'Protokolleintrag'}: ${esc(e.name)}"><div class="swipe-edit-bg" aria-hidden="true"><span style="font-size:20px">✏️</span><span>${S.lang==='en'?'EDIT':'BEARBEITEN'}</span></div><div class="swipe-del-bg" aria-hidden="true"><span style="font-size:20px">🗑</span><span>${S.lang==='en'?'DELETE':'LÖSCHEN'}</span></div><div class="swipe-strip swipe-strip-left"></div><div class="swipe-strip swipe-strip-right"></div><div class="logrow${extraClass?' '+extraClass:''}" data-rid="${esc(e.id)}"><div class="logrow-top"><div class="logname">${esc(e.name)}${catHtml?' '+catHtml:''}</div><div style="display:flex;align-items:center;gap:4px;flex-shrink:0">${userBadgeHtml(e.userId)}<div class="logpbig" style="display:flex;align-items:center;gap:3px">${eur(e.price||0)}${_inclDot}</div><button class="log-ctx-btn" onclick="showLogCtxMenu(event,'${esc(e.id)}')" title="${S.lang==='en'?'More options':'Mehr Optionen'}" aria-label="${S.lang==='en'?'More options':'Mehr Optionen'}">⋯</button><!-- [PUNKT-F] --></div></div><div class="logtime">🕐 ${fmtEntryTime(e)} <span style="font-size:11px;color:var(--tx2);margin-left:5px">(${appOffsetLabel(eTz)})</span></div>${entryPort(e)?`<div class="lognote" style="color:var(--ac)">⚓ ${esc(entryPort(e))}</div>`:''}${_isRouteOverridden(e)?`<div class="lognote" style="color:#e0a055;font-size:11px">✏️ ${S.lang==='en'?'Route changed':'Route wurde geändert'}</div>`:''}<div class="lognote lognote-tap" onclick="openInlineNoteEdit(event,'${esc(e.id)}')" title="${S.lang==='en'?'Tap to edit note':'Notiz bearbeiten'}" style="cursor:pointer;min-height:16px;-webkit-user-select:none;user-select:none">${e.note?esc(e.note):`<span style="color:var(--tx2);font-size:11px;opacity:.55">${S.lang==='en'?'+ note':'+ Notiz'}</span>`}</div></div></div>`;
 }
 function renderLogCatFilter(){
   const lcs=document.getElementById('logCatScroll');if(!lcs)return;
@@ -7427,7 +7443,7 @@ function showLogCtxMenu(ev,id){
   _ctxId=id;
   const L=S.lang==='en';
   const e=S.log.find(x=>x.id===id);
-  const locItem=e&&e.location?`<div class="log-ctx-item" onclick="setLocFromEntry('${esc(id)}')">⚓ ${L?'Set as current port':'Als Hafen setzen'}</div>`:'';
+  const locItem=e&&entryPort(e)?`<div class="log-ctx-item" onclick="setLocFromEntry('${esc(id)}')">⚓ ${L?'Set as current port':'Als Hafen setzen'}</div>`:'';
   const menu=document.createElement('div');
   menu.className='log-ctx-menu';
   menu.id='logCtxMenu';
@@ -7476,7 +7492,7 @@ function askDelEntry(id){
 function setLocFromEntry(id){
   closeLogCtxMenu();
   const e=S.log.find(x=>x.id===id);
-  if(e&&e.location){setCurrentLocation(e.location);if(S.activeTab===0)renderCurrentLocationBar();}
+  if(e&&entryPort(e)){setCurrentLocation(entryPort(e));if(S.activeTab===0)renderCurrentLocationBar();}
 }
 
 // FIX V40: Preis-Bereich-Validierung Min > Max
@@ -7547,7 +7563,7 @@ function renderLog(){
     const dr=S.drinks.find(x=>x.id===e.drinkId);
     const catOk=!S.logCatFilter||(dr&&dr.cat===S.logCatFilter);
     const userOk=S.logUserFilter==='all'||(e.userId===S.logUserFilter)||(!e.userId&&S.logUserFilter==='all');
-    const _sq2=S.logSearchQ?S.logSearchQ.toLowerCase():'';const srchOk=!_sq2||e.name.toLowerCase().includes(_sq2)||(e.location&&e.location.toLowerCase().includes(_sq2))||(e.note&&e.note.toLowerCase().includes(_sq2)); // FIX V40 B3: location+note durchsuchen
+    const _sq2=S.logSearchQ?S.logSearchQ.toLowerCase():'';const srchOk=!_sq2||e.name.toLowerCase().includes(_sq2)||(entryPort(e).toLowerCase().includes(_sq2))||(e.note&&e.note.toLowerCase().includes(_sq2)); // FIX V40 B3: location+note durchsuchen
     const priceOk=(S.logPriceMin===null||e.price>=S.logPriceMin)&&(S.logPriceMax===null||e.price<=S.logPriceMax); // V33 V7
     const eDateStr=entryLogicalDayStr(e);
     const dateOk=(!S.logDateFrom||eDateStr>=S.logDateFrom)&&(!S.logDateTo||eDateStr<=S.logDateTo);
@@ -7564,7 +7580,7 @@ function renderLog(){
   }
   /* ── Search mode ──────────────────────────────────────────── */
   if(S.logSearchQ){
-    const res=filteredLog.filter(e=>{const _sq3=S.logSearchQ.toLowerCase();return e.name.toLowerCase().includes(_sq3)||(e.location&&e.location.toLowerCase().includes(_sq3))||(e.note&&e.note.toLowerCase().includes(_sq3));});
+    const res=filteredLog.filter(e=>{const _sq3=S.logSearchQ.toLowerCase();return e.name.toLowerCase().includes(_sq3)||(entryPort(e).toLowerCase().includes(_sq3))||(e.note&&e.note.toLowerCase().includes(_sq3));});
     if(!res.length){document.getElementById('loglist').innerHTML=`<div class="logempty" style="padding:30px 0">${T('log.no_entry')} „${esc(S.logSearchQ)}"</div>`;return;}
     document.getElementById('loglist').innerHTML=res.map(e=>buildLogRowHtml(e,'log-search-result')).join('');
     document.getElementById('loglist')._mk=[];document.getElementById('loglist')._dk=[];
@@ -7651,7 +7667,8 @@ function renderLog(){
       const _nhRouteEntry=(S.voyageRoute&&S.voyageRoute.length)?S.voyageRoute.find(r=>r.date===dk):null;
       const _nhPortBtn=(_nhRouteEntry&&(_nhRouteEntry.port||'').trim())?
         `<button class="dayhdr-port-btn" onclick="event.stopPropagation();showPortInfo('${dk}')">⚓</button>`:'';
-      html+=`<div class="dayhdr" data-di="${gi}"><div class="dayhdr-left"><span class="dayhdr-arr${isO?' open':''}">▶</span><span class="dayname">${esc(entryDayKeyLabel(dk))}</span><span style="font-size:11px;color:var(--tx2);margin-left:6px">${dayTzLabel}</span></div>${_nhPortBtn}<span class="daymeta">${fmtNum(entries.length)}&thinsp;${T('log.entries')}&ensp;·&ensp;</span><span class="daytot">${eur(dt)}</span></div>`;
+  const _dpTxt=dayPortFor(dk,entries);
+      html+=`<div class="dayhdr" data-di="${gi}"><div class="dayhdr-left"><span class="dayhdr-arr${isO?' open':''}">▶</span><span class="dayname">${esc(entryDayKeyLabel(dk))}</span><span style="font-size:11px;color:var(--tx2);margin-left:6px">${dayTzLabel}</span></div>${_dpTxt?'':_nhPortBtn}<span class="daymeta">${fmtNum(entries.length)}&thinsp;${T('log.entries')}&ensp;·&ensp;</span><span class="daytot">${eur(dt)}</span>${_dpTxt?`<span class="dayhdr-port"${_nhRouteEntry?` onclick="event.stopPropagation();showPortInfo('${dk}')"`:''}>⚓ ${esc(_dpTxt)}</span>`:''}</div>`;
 
       // V40 T10: Virtuelles Scrollen – max. 40 Einträge pro Tag bei >500 Gesamteinträgen
       const DAY_LIMIT=40;
@@ -7739,7 +7756,7 @@ function buildMeSel(selId){let h=`<option value="">— ${T('modal.entry.free').r
 function onMeSelChange(){const sel=document.getElementById('meSel'),opt=sel.options[sel.selectedIndex];if(opt&&opt.dataset.price){if(!document.getElementById('meName').value.trim())document.getElementById('meName').value=opt.dataset.name;if(!document.getElementById('mePrice').value.trim())document.getElementById('mePrice').value=opt.dataset.price;}}
 function buildMeUserSel(selUserId){return S.users.map(u=>`<option value="${esc(u.id)}"${u.id===selUserId?' selected':''}>${esc(u.name)}</option>`).join('');}
 function openAddEntry(){S.meEditId=null;document.getElementById('meTitle').textContent=T('modal.entry.add');document.getElementById('meSelLbl').textContent=T('modal.entry.sel');document.getElementById('meNameLbl').textContent=T('modal.entry.name');document.getElementById('mePriceLbl').textContent=T('modal.entry.price');document.getElementById('meTimeLbl').textContent=T('modal.entry.time');const meNL=document.getElementById('meNoteLbl');if(meNL)meNL.textContent=T('modal.entry.note');document.getElementById('meCancelBtn').textContent=T('modal.cancel');document.getElementById('meSaveBtn').textContent=T('modal.save');const ps=document.getElementById('mePriceSuffix');if(ps)ps.textContent=S.currency||'€';document.getElementById('meSel').innerHTML=buildMeSel('');document.getElementById('meName').value='';document.getElementById('mePrice').value='';const meTimeEl=document.getElementById('meTime');meTimeEl.max=toAppLocal(new Date(Date.now()+86400000).toISOString());meTimeEl.value=toAppLocal(new Date().toISOString());const meNoteEl=document.getElementById('meNote');if(meNoteEl)meNoteEl.value='';
-  const meLocElAdd=document.getElementById('meLoc');if(meLocElAdd)meLocElAdd.value=S.currentLocation||''; // V1: Aktuellen Hafen vorbelegen
+  const meLocElAdd=document.getElementById('meLoc');if(meLocElAdd){meLocElAdd.value=_defaultPortForNow();meLocElAdd.dataset.auto='1';} // V1: Aktuellen Hafen vorbelegen
   buildLocDatalist(); // FIX V43: Datalist beim Modal-Öffnen aktualisieren
   const meLocLblElAdd=document.getElementById('meLocLbl');if(meLocLblElAdd)meLocLblElAdd.textContent=(S.lang==='en'?'⚓ Port / Location (optional)':'⚓ Hafen / Ort (optional)');
   const meTzEl=document.getElementById('meTz');if(meTzEl)meTzEl.innerHTML=buildMeTzSel(appOffset());
@@ -7784,7 +7801,7 @@ function repeatEntry(id){
   const meTzLblEl=document.getElementById('meTzLbl');if(meTzLblEl)meTzLblEl.textContent=T('modal.entry.tz')||'Schiffszeit';
   // Notiz, Ort und Nutzer aus Quell-Eintrag übernehmen
   const meNoteEl=document.getElementById('meNote');if(meNoteEl)meNoteEl.value=e.note||'';
-  const meLocEl=document.getElementById('meLoc');if(meLocEl)meLocEl.value=e.location||S.currentLocation||'';
+  const meLocEl=document.getElementById('meLoc');if(meLocEl){meLocEl.value=_defaultPortForNow();meLocEl.dataset.auto='1';}
   buildLocDatalist();
   const meLocLblEl=document.getElementById('meLocLbl');if(meLocLblEl)meLocLblEl.textContent=(L?'⚓ Port / Location (optional)':'⚓ Hafen / Ort (optional)');
   const meUserEl=document.getElementById('meUser');if(meUserEl)meUserEl.innerHTML=buildMeUserSel(e.userId||S.activeUserId||S.users[0].id);
@@ -7796,7 +7813,7 @@ function openEditEntry(id){const e=S.log.find(x=>x.id===id);if(!e)return;S.meEdi
   const meTzElEd=document.getElementById('meTz');if(meTzElEd)meTzElEd.innerHTML=buildMeTzSel(_eTz);
   const meTzLblEl2=document.getElementById('meTzLbl');if(meTzLblEl2)meTzLblEl2.textContent=T('modal.entry.tz')||'Schiffszeit';
   const meNoteEd=document.getElementById('meNote');if(meNoteEd)meNoteEd.value=e.note||'';
-  const meLocElEd=document.getElementById('meLoc');if(meLocElEd)meLocElEd.value=e.location||'';
+  const meLocElEd=document.getElementById('meLoc');if(meLocElEd){meLocElEd.value=entryPort(e);meLocElEd.dataset.auto=e.locManual?'0':'1';}
   buildLocDatalist(); // FIX V43: Datalist beim Modal-Öffnen aktualisieren
   const meLocLblElEd=document.getElementById('meLocLbl');if(meLocLblElEd)meLocLblElEd.textContent=(S.lang==='en'?'⚓ Port / Location (optional)':'⚓ Hafen / Ort (optional)');
   const meNLed=document.getElementById('meNoteLbl');if(meNLed)meNLed.textContent=T('modal.entry.note');
@@ -7817,17 +7834,31 @@ function saveMe(){
   const utcTime=fromLocalWithTz(tv,selectedTz);
   const meUserEl=document.getElementById('meUser');
   const selectedUserId=meUserEl?meUserEl.value:(S.activeUserId||null);
+  /* V51: Hafen nach Reiseroute des gewählten Tages; manuelle Abweichung nur bewusst */
+  const _tmpE={time:utcTime,tz:selectedTz},_rp=_routePortForEntry(_tmpE);
+  let _loc=locationVal,_man=false;
+  if(_rp){
+    if(!_loc||_loc.toLowerCase()===_rp.toLowerCase())_loc=_rp;
+    else if(S.meEditId!==null){
+      const _old=S.log.find(e=>e.id===S.meEditId);
+      const _untouched=_old&&_loc.toLowerCase()===entryPort(_old).toLowerCase();
+      if(_untouched&&entryLogicalDayStr(_old)!==entryLogicalDayStr(_tmpE))_loc=_rp;else _man=true;
+    }else _man=true;
+  }else if(S.meEditId!==null&&S.voyageRoute&&S.voyageRoute.length){
+    const _old=S.log.find(e=>e.id===S.meEditId);
+    if(_old&&_loc.toLowerCase()===entryPort(_old).toLowerCase()&&entryLogicalDayStr(_old)!==entryLogicalDayStr(_tmpE))_loc='';
+  }
   if(S.meEditId===null){
     // FIX FEHLER 1: Service Charge auch bei manuellen Einträgen anwenden
     const _svc=S.serviceCharge||0;
     const _priceWithSvc=_svc>0?Math.round(price*(1+_svc/100)*100)/100:price;
     const _muid='lg_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
-    S.log.unshift({id:uid(),uid:_muid,drinkId:sid||null,name,price:_priceWithSvc,time:utcTime,tz:selectedTz,note:noteVal||undefined,location:locationVal||undefined,userId:selectedUserId||null});
+    S.log.unshift({id:uid(),uid:_muid,drinkId:sid||null,name,price:_priceWithSvc,time:utcTime,tz:selectedTz,note:noteVal||undefined,location:_loc||undefined,locManual:_man||undefined,userId:selectedUserId||null});
   }else{
     const idx=S.log.findIndex(e=>e.id===S.meEditId);
-    if(idx!==-1)S.log[idx]={...S.log[idx],drinkId:sid||null,name,price,time:utcTime,tz:selectedTz,note:noteVal||undefined,location:locationVal||undefined,userId:selectedUserId||null};
+    if(idx!==-1)S.log[idx]={...S.log[idx],drinkId:sid||null,name,price,time:utcTime,tz:selectedTz,note:noteVal||undefined,location:_loc||undefined,locManual:_man||undefined,userId:selectedUserId||null};
   }
-  sortLog();rebuildCounts();saveState();updateHeader();closeMe();renderLog();
+  syncLogPorts();sortLog();rebuildCounts();saveState();updateHeader();closeMe();renderLog();try{renderStats();}catch(_){}
   if(S.activeTab===0)renderDrinks(false);
 }
 function closeMe(){_ovHide('meOv');}
@@ -8157,9 +8188,12 @@ function renderStats(){
       <button class="stat-day-sort-btn${daySort==='count'?' on':''}" onclick="setDaySort('${S.statPeriod}','count')">${L?'🍹 Count':'🍹 Anzahl'}</button>
       <button class="stat-day-sort-btn${daySort==='spend'?' on':''}" onclick="setDaySort('${S.statPeriod}','spend')">${L?'💰 Spend':'💰 Betrag'}</button>
     </div>`;
+  const _pbd={};fl.forEach(e=>{const k=entryLogicalDayStr(e),p=entryPort(e);if(p){_pbd[k]=_pbd[k]||{};_pbd[k][p]=(_pbd[k][p]||0)+1;}});
+  const _dpt=k=>{const r=getPortForDate(k);if(r)return r;const m=_pbd[k];return m?Object.keys(m).sort((a,b)=>m[b]-m[a])[0]:'';};
   displayDays.forEach(day=>{
     const{count:cc,total:dt}=dm[day],bp=mx>0?(dt/mx*100):0;
-    html+=`<div class="stat-day-row"><div class="stat-day-label">${esc(dm[day].label)}</div><div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${bp}%"></div></div><div class="stat-day-cnt">${fmtNum(cc)}×</div><div class="stat-day-total">${eur(dt)}</div></div>`;
+    const _sp=_dpt(day);
+    html+=`<div class="stat-day-row"><div class="stat-day-label">${esc(dm[day].label)}${_sp?`<div style="font-size:11px;color:var(--ac);font-weight:400">⚓ ${esc(_sp)}</div>`:''}</div><div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${bp}%"></div></div><div class="stat-day-cnt">${fmtNum(cc)}×</div><div class="stat-day-total">${eur(dt)}</div></div>`;
   });
   if(sortedDays.length>LIMIT){html+=`<button class="stat-day-show-more" onclick="toggleDayShow('${S.statPeriod}')">${showAll?(L?'▲ Show less':'▲ Weniger zeigen'):(L?`▼ Show all ${fmtNum(sortedDays.length)} days`:`▼ Alle ${fmtNum(sortedDays.length)} Tage anzeigen`)}</button>`;}
   html+=`</div>`;
@@ -8170,7 +8204,7 @@ function renderStats(){
   if(ck.length){html+=`<div class="stat-card" data-sc="bycat"><div class="stat-card-title">${T('stat.by_cat')}</div>`;ck.forEach(cat=>{const{count:cc,total:ct,prices}=cm[cat],bp=tot>0?(ct/tot*100):0,pct=tot>0?(ct/tot*100).toFixed(1)+'%':'–',avgP=prices.length?prices.reduce((a,b)=>a+b,0)/prices.length:0,col=catColor(cat);html+=`<div class="stat-day-row"><div class="stat-day-label"><span class="cdot" style="background:${col}"></span>${esc(cat)}</div><div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${bp}%;background:${col}"></div></div><div class="stat-day-cnt">${fmtNum(cc)}×</div><div class="stat-pct">${pct}</div><div class="stat-day-total">${eur(ct)}</div></div><div class="cat-avg">${T('cat.avg')}: ${eur(avgP)}</div>`;});html+=`</div>`;}
 
   /* ── V40 T11: AUSGABEN NACH HAFEN / ORT ── */
-  const lm={};fl.forEach(e=>{if(e.location&&e.location.trim()){const loc=e.location.trim();if(!lm[loc])lm[loc]={count:0,total:0};lm[loc].count++;lm[loc].total+=(e.price||0);}});
+  const lm={};fl.forEach(e=>{if(entryPort(e)){const loc=entryPort(e);if(!lm[loc])lm[loc]={count:0,total:0};lm[loc].count++;lm[loc].total+=(e.price||0);}});
   const lk=Object.keys(lm).sort((a,b)=>lm[b].total-lm[a].total);
   if(lk.length){
     html+=`<div class="stat-card" data-sc="byloc"><div class="stat-card-title">⚓ ${L?'Spending by Port / Location':'Ausgaben nach Hafen / Ort'}</div>`;
@@ -8237,7 +8271,7 @@ function renderStats(){
   /* ── V5: HAFEN-CHRONIK ── */
   if(lk.length>=2){
     // Ersten Auftritt jedes Hafens chronologisch ermitteln
-    const portFirst={};fl.forEach(e=>{if(e.location&&e.location.trim()){const loc=e.location.trim();if(!portFirst[loc]||new Date(e.time)<new Date(portFirst[loc].time)){portFirst[loc]={time:e.time,tz:entryTz(e)};}}});
+    const portFirst={};fl.forEach(e=>{if(entryPort(e)){const loc=entryPort(e);if(!portFirst[loc]||new Date(e.time)<new Date(portFirst[loc].time)){portFirst[loc]={time:e.time,tz:entryTz(e)};}}});
     const portChron=Object.keys(portFirst).sort((a,b)=>new Date(portFirst[a].time)-new Date(portFirst[b].time));
     if(portChron.length>=2){
       html+=`<div class="stat-card" data-sc="portchronicle"><div class="stat-card-title">🗺️ ${L?'Port Chronicle (chronological)':'Hafen-Chronik (chronologisch)'}</div>
@@ -8331,10 +8365,7 @@ function _rptBuild(){
   const avg=dayKeys.length?total/dayKeys.length:0;
   const noPort=t('Ohne Hafenangabe','No port set');
   const dayPort=ds=>{
-    const c={};dayMap[ds].forEach(e=>{const l=(e.location||'').trim();if(l)c[l]=(c[l]||0)+1;});
-    const k=Object.keys(c).sort((a,b)=>c[b]-c[a]);
-    if(k.length)return k[0];
-    try{return typeof getPortForDate==='function'?(getPortForDate(ds)||''):'';}catch(_){return '';}
+    return dayPortFor(ds,dayMap[ds]);
   };
   /* Tage */
   const days=dayKeys.map(ds=>{const es=dayMap[ds],tot=sum(es);return{ds,label:dLong(ds),port:dayPort(ds),count:es.length,total:tot,diff:tot-avg};});
@@ -8388,7 +8419,7 @@ function _rptBuild(){
     const d=new Date(new Date(e.time).getTime()+entryTz(e)*60000);
     const y=d.getUTCFullYear(),m=pad(d.getUTCMonth()+1),dd=pad(d.getUTCDate());
     return{date:L?m+'/'+dd+'/'+y:dd+'.'+m+'.'+y,time:pad(d.getUTCHours())+':'+pad(d.getUTCMinutes()),
-      name:String(e.name||'')+(e.note?' – '+e.note:''),cat:catOf(e),user:userName(e.userId),port:(e.location||'').trim(),price:price(e),priceTxt:money(price(e))};
+      name:String(e.name||'')+(e.note?' – '+e.note:''),cat:catOf(e),user:userName(e.userId),port:entryPort(e),price:price(e),priceTxt:money(price(e))};
   });
   return{L,t,loc,cur,money,int,pct,title1:S.appTitle1||'Ship-Sips',title2:S.appTitle2||'',
     created:new Date().toLocaleDateString(loc,{day:'2-digit',month:'2-digit',year:'numeric'}),
@@ -11198,7 +11229,7 @@ function doImport(mode){
   invCC();sortLog();rebuildCounts();saveState();S.stableOrder=[];S.limitShownToday=null;
   applyTitle();applyFontSize();applyLang();renderDrinks(true);renderLog();renderVerwaltung();
   updateHeader();updateLimitBanner();switchTab(1);
-  autoApplyRouteLocation();updateCurrentLocBar();renderCurrentLocationBar();
+  syncLogPorts();autoApplyRouteLocation();updateCurrentLocBar();renderCurrentLocationBar();
   const _itL=S.lang==='en';const _itLbl=appOffsetLabel();showToast('✅ '+(_itL?'Backup imported':'Backup importiert')+' · '+(_itL?"Ship's time adopted: ":"Schiffszeit übernommen: ")+_itLbl+' ('+(S.tzMode==='fixed'?(_itL?'Manual':'Manuell'):(_itL?'Automatic':'Automatisch'))+')','info',5000);
 }
 function closeBkp(){_ovHide('bkpOv');_bkp=null;}
@@ -11261,7 +11292,7 @@ function renderVoyageSegmentStats(fl,L){
     if(!segMap[seg])segMap[seg]={count:0,total:0,ports:new Set()};
     segMap[seg].count++;
     segMap[seg].total+=(e.price||0);
-    if(e.location&&e.location.trim())segMap[seg].ports.add(e.location.trim());
+    if(entryPort(e))segMap[seg].ports.add(entryPort(e));
   });
   const segs=Object.keys(segMap).sort();
   if(segs.length<2)return''; // Nur bei mehreren Segmenten anzeigen
@@ -11592,6 +11623,7 @@ function getPortForDate(dateStr){
 /* Liefert true wenn entry.location manuell von der Route abweicht */
 function _isRouteOverridden(entry){
   if(!S.voyageRoute||!S.voyageRoute.length)return false;
+  if(!entry.locManual)return false;
   const dk=entryLogicalDayStr(entry);
   const routePort=getPortForDate(dk);
   if(!routePort)return false; // kein Routen-Eintrag für dieses Datum
@@ -11607,8 +11639,67 @@ function _routePortForEntry(entry){
   return getPortForDate(dk)||'';
 }
 
+
+/* ═══ V51: HAFEN IMMER NACH REISEROUTE ═══════════════════════════════
+   entryPort(e): Hafen des (logischen) Tages laut Reiseroute. Nur wenn der Eintrag
+   bewusst manuell abweichend gesetzt wurde (e.locManual), gilt der manuelle Wert.
+   Alle Anzeigen, Statistiken, Exporte und Berichte nutzen diese Funktion. */
+function entryPort(e){
+  if(!e)return '';
+  if(!e.locManual){const rp=_routePortForEntry(e);if(rp)return rp;}
+  return (e.location||'').trim();
+}
+function dayPortFor(dk,entries){
+  const rp=getPortForDate(dk);if(rp)return rp;
+  if(entries&&entries.length){const c={};entries.forEach(e=>{const p=entryPort(e);if(p)c[p]=(c[p]||0)+1;});const k=Object.keys(c).sort((a,b)=>c[b]-c[a]);if(k.length)return k[0];}
+  return '';
+}
+function _portManualToday(){try{return localStorage.getItem('a4_portmanday')===logicalTodayStr();}catch(_){return false;}}
+function _defaultPortForNow(){
+  const rp=getPortForDate(logicalTodayStr());
+  if(_portManualToday()&&S.currentLocation)return S.currentLocation;
+  return rp||S.currentLocation||'';
+}
+/* Gespeicherte Hafen-Felder an die Route angleichen (für Backup, CSV, Weitergabe) */
+function syncLogPorts(){
+  if(!S.voyageRoute||!S.voyageRoute.length)return 0;
+  let n=0;
+  S.log.forEach(e=>{if(e._marker||e.locManual)return;const rp=_routePortForEntry(e);if(rp&&e.location!==rp){e.location=rp;n++;}});
+  return n;
+}
+function _refreshPortViews(){
+  try{updateHeader();}catch(_){}
+  try{updateCurrentLocBar();updatePortMini();}catch(_){}
+  try{if(S.activeTab===1)renderLog();}catch(_){}
+  try{renderStats();}catch(_){}
+  try{renderDrinks(false);}catch(_){}
+}
+/* Start: bestehende Einträge einmalig an die Route anpassen – mit Rückgängig */
+function _portSyncStartup(){
+  try{
+    if(!S.voyageRoute||!S.voyageRoute.length)return;
+    const before=new Map();
+    S.log.forEach(e=>{if(e._marker||e.locManual)return;const rp=_routePortForEntry(e);if(rp&&(e.location||'')!==rp)before.set(e.id,e.location);});
+    if(!before.size)return;
+    syncLogPorts();saveState();_refreshPortViews();
+    const L=S.lang==='en';
+    showToastUndo('⚓ '+before.size+(L?' entries matched to route':' Einträge an Route angepasst'),function(){
+      S.log.forEach(e=>{if(before.has(e.id)){const o=before.get(e.id);if(o)e.location=o;else delete e.location;e.locManual=true;}});
+      saveState();_refreshPortViews();
+    });
+  }catch(err){console.error('[portSync]',err);}
+}
+/* Bearbeiten-Dialog: Hafen folgt Datum/Uhrzeit, solange er nicht von Hand geändert wurde */
+function _meSyncPort(){
+  const loc=document.getElementById('meLoc'),tvEl=document.getElementById('meTime'),tzEl=document.getElementById('meTz');
+  if(!loc||!tvEl||!tvEl.value||loc.dataset.auto==='0')return;
+  const tz=tzEl&&tzEl.value!==''?parseInt(tzEl.value):appOffset();
+  const rp=_routePortForEntry({time:fromLocalWithTz(tvEl.value,tz),tz:tz});
+  if(rp)loc.value=rp;else if(S.voyageRoute&&S.voyageRoute.length)loc.value='';
+}
+
 /* Wendet Reiseroute auf alle bestehenden Protokolleinträge an */
-function applyRouteToLog(updateEmpty){
+function applyRouteToLog(updateEmpty,clearManual){
   if(!S.voyageRoute||!S.voyageRoute.length)return;
   let changed=0;
   S.log.forEach(e=>{
@@ -11616,6 +11707,7 @@ function applyRouteToLog(updateEmpty){
     const dk=entryLogicalDayStr(e);
     const port=getPortForDate(dk);
     if(!port)return;
+    if(e.locManual){if(clearManual)delete e.locManual;else return;} /* V51: bewusste Abweichungen bleiben bei Routenänderungen erhalten */
     // updateEmpty=true: nur leere Felder füllen; false: alle überschreiben
     if(updateEmpty&&e.location&&e.location.trim())return;
     if(e.location!==port){e.location=port;changed++;}
@@ -11830,6 +11922,7 @@ function saveRouteEditor(){
   if(S.activeTab===1)renderLog();
   if(S.activeTab===3)renderVerwaltung();
   autoApplyRouteLocation();
+  _refreshPortViews();
   let msg=`🗺️ Reiseroute gespeichert (${S.voyageRoute.length} Tage)`;
   if(changed>0)msg+=` · ${changed} Protokolleinträge aktualisiert`;
   if(dups>0)msg+=` · ${dups} Duplikate entfernt`;
@@ -11845,7 +11938,7 @@ function autoApplyRouteLocation(){
   if(port){
     const displayPort=port.toLowerCase()==='seetag'?'Seetag':port;
     // Nur setzen wenn noch kein manueller Hafen eingetragen oder Route-Wert selbst steht
-    if(!S.currentLocation||S.currentLocation===S._lastRouteApplied){
+    if(!_portManualToday()){
       S.currentLocation=displayPort;
       S._lastRouteApplied=displayPort;
       try{localStorage.setItem('a4_curloc',displayPort);db.setCfg('currentLocation',displayPort).catch(()=>{});}catch(e){}
@@ -11904,7 +11997,7 @@ function _applyRouteNow(){
        :'Dies überschreibt auch manuell eingetragene Hafennamen im Protokoll. Fortfahren?',
       L?'Overwrite':'Überschreiben',
       function(){
-        const changed=applyRouteToLog(false);
+        const changed=applyRouteToLog(false,true);
         autoApplyRouteLocation();
         saveState();
         if(S.activeTab===1)renderLog();
@@ -11913,7 +12006,7 @@ function _applyRouteNow(){
       }
     );
   }else{
-    const changed=applyRouteToLog(false);
+    const changed=applyRouteToLog(false,true);
     autoApplyRouteLocation();
     saveState();
     if(S.activeTab===1)renderLog();
@@ -12285,11 +12378,11 @@ S.selCat='__all__';
   if(document.readyState==='loading'){
     // Noch nicht bereit – auf Event warten (sollte bei Inline-Scripts nie passieren)
     document.addEventListener('DOMContentLoaded',function(){
-      initApp().then(()=>autoApplyRouteLocation()).catch(e=>console.error('[startup]',e));
+      initApp().then(()=>{_portSyncStartup();autoApplyRouteLocation();}).catch(e=>console.error('[startup]',e));
     },{once:true});
   } else {
     // DOM bereits bereit (Normalfall bei Inline-Script am Ende von <body>)
-    initApp().then(()=>autoApplyRouteLocation()).catch(e=>console.error('[startup]',e));
+    initApp().then(()=>{_portSyncStartup();autoApplyRouteLocation();}).catch(e=>console.error('[startup]',e));
   }
 })();
 // NTP-Drift: Auch prüfen wenn App aus Hintergrund zurückkommt (visibilitychange)
@@ -13131,6 +13224,16 @@ function toggleSunMode() { cycleConcept(); } // Rückwärtskompatibilität
   function sync(){tabs.forEach(function(t){t.setAttribute('role','tab');t.setAttribute('aria-selected',t.classList.contains('on')?'true':'false');});}
   sync();var mo=new MutationObserver(sync);
   tabs.forEach(function(t){mo.observe(t,{attributes:true,attributeFilter:['class']});});
+})();
+</script>
+<script>
+/* V51: Tageswechsel (Schiffszeit) erkennen – Hafen im Kopf folgt automatisch der Reiseroute */
+(function(){
+  var last=null;
+  function tick(){try{var d=logicalTodayStr();if(last&&last!==d){autoApplyRouteLocation();_refreshPortViews();}last=d;}catch(_){}}
+  setInterval(tick,60000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});
+  setTimeout(tick,3000);
 })();
 </script>
 </body>
